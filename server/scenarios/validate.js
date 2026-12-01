@@ -97,7 +97,7 @@ export function validateScenario(raw, ctx) {
 
 // One feature file's text -> { ok, results:[validateScenario output], errors:[file-level {line, message}] }.
 // The function S4's conversion script uses to check generated features.
-export function validateFeatureText(text, { resource, file = 'tests/generated.feature', ctx }) {
+export function validateFeatureText(text, { resource, file = '.workspace/qa/generated.feature', ctx }) {
   const { scenarios, errors } = compileFeature(text, { resource, file });
   const results = scenarios.map((raw) => validateScenario(raw, ctx));
   if (!errors.length && !scenarios.length) errors.push({ line: 1, message: 'feature has no scenarios' });

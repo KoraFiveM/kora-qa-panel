@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Validates feature files the way the panel does (gherkin parse, step catalog match, priorities, caps, aliases).
 //   node scripts/validate-features.mjs <file-or-dir>... [--res-dir DIR] [--staging DIR] [--catalog steps.json] [--json]
-// A file's resource is the folder above its tests/ dir (…/<resource>/tests/x.feature). Exit 1 if anything is invalid.
+// A file's resource is the folder above its .workspace/qa/ (or legacy tests/) dir. Exit 1 if anything is invalid.
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadValidationContext, validateFeatureText } from './lib/scenarios.js';
@@ -23,7 +23,8 @@ const report = [];
 let bad = 0;
 for (const f of files) {
   const parts = path.resolve(f).split(path.sep);
-  const ti = parts.lastIndexOf('tests');
+  const wi = parts.lastIndexOf('.workspace');
+  const ti = wi > 0 && parts[wi + 1] === 'qa' ? wi : parts.lastIndexOf('tests');
   const resource = ti > 0 ? parts[ti - 1] : path.basename(path.dirname(f));
   const rel = ti > 0 ? parts.slice(ti).join('/') : path.basename(f);
   const v = validateFeatureText(fs.readFileSync(f, 'utf8'), { resource, file: rel, ctx });

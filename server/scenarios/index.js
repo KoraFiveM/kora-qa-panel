@@ -2,7 +2,7 @@
 //
 //   import { loadValidationContext, validateFeatureText } from '<panel>/server/scenarios/index.js';
 //   const ctx = loadValidationContext({ resDir, extraAliases: { kora_fishing: { locations: { pier: {x,y,z,h} } } } });
-//   const { ok, results, errors } = validateFeatureText(text, { resource: 'kora_fishing', file: 'tests/selling.feature', ctx });
+//   const { ok, results, errors } = validateFeatureText(text, { resource: 'kora_fishing', file: '.workspace/qa/selling.feature', ctx });
 //   // results[i] = { scenario, valid, errors:[{idx, line, text, message}], legacyIds, wip }
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,8 +14,8 @@ import { buildMatcher } from './matcher.js';
 import { discover, findResources, qaFeatureGlobs, expandGlob, validateResources } from './scan.js';
 import { parseLuaReturn, parseLuaAssignment, parseLuaValue } from './lua.js';
 
-// resDir: live resources (catalog, caps from kora_qa/config.lua, every resource's tests/qa.lua).
-// stagingDir: optional tree of <resource>/tests/qa.lua that overrides the live aliases (conversion staging).
+// resDir: live resources (catalog, caps from kora_qa/config.lua, every resource's qa.lua).
+// stagingDir: optional tree of <resource>/.workspace/qa/qa.lua (or tests/qa.lua) that overrides the live aliases (conversion staging).
 // catalogFile / registry ({steps, caps, aliases}) / extraAliases / caps: optional overrides.
 export function loadValidationContext({ resDir, stagingDir = null, catalogFile = null, registry = null, extraAliases = {}, caps = {} } = {}) {
   const catalog = loadCatalog(catalogFile ?? catalogPath(resDir));

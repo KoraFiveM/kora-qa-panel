@@ -66,7 +66,7 @@ async function scanOnce({ resDir = config().resDir, scanAll = config().scanAll }
   // A file that does not parse at all: one row at line 0 so the panel lists it with its reasons.
   const byFile = new Map();
   for (const e of fileErrors) {
-    if (e.file === 'tests/qa.lua') continue;
+    if (e.file.endsWith('/qa.lua')) continue;
     const k = `${e.resource}:${e.file}:0`;
     if (!byFile.has(k)) byFile.set(k, { id: k, resource: e.resource, file: e.file, line: 0, name: `(${e.file} does not parse)`, description: '', tags: [], steps: [], hash: null, target: 1, legacyIds: [], valid: 0, errors: [] });
     byFile.get(k).errors.push({ line: e.line, message: e.message });
@@ -123,13 +123,13 @@ export async function servedScenarios() {
   return { hash, scenarios };
 }
 
-// Watches each opted-in resource's tests/ dir, each resource dir (fxmanifest, new tests/), the category dirs (new
+// Watches each opted-in resource's qa dir (.workspace/qa/ or tests/), each resource dir (fxmanifest, new qa dirs), the category dirs (new
 // resources) and kora_qa/shared (steps.json). Re-armed after each scan. Debounced.
 export function startWatcher({ resDir = config().resDir, debounceMs = 1500, log = console, onScan = () => {} } = {}) {
   let watchers = [];
   let timer = null;
   let stopped = false;
-  const relevant = (f) => !f || /\.(feature|lua|json)$/.test(f) || f === 'tests';
+  const relevant = (f) => !f || /\.(feature|lua|json)$/.test(f) || f === 'tests' || f === '.workspace' || f === 'qa';
   const trigger = (f) => {
     if (stopped || !relevant(f)) return;
     clearTimeout(timer);
@@ -153,6 +153,10 @@ export function startWatcher({ resDir = config().resDir, debounceMs = 1500, log 
       if (entries.some((e) => e.isFile() && e.name === 'fxmanifest.lua')) {
         dirs.add(dir);
         if (entries.some((e) => e.isDirectory() && e.name === 'tests')) dirs.add(path.join(dir, 'tests'));
+        if (entries.some((e) => e.isDirectory() && e.name === '.workspace')) {
+          dirs.add(path.join(dir, '.workspace'));
+          if (fs.existsSync(path.join(dir, '.workspace', 'qa'))) dirs.add(path.join(dir, '.workspace', 'qa'));
+        }
         return;
       }
       dirs.add(dir);

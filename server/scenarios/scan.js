@@ -1,8 +1,8 @@
-// Finds opted-in feature files under RES_DIR (QA-CONTRACTS §6): a resource opts in with `qa_feature 'tests/*.feature'`
-// in its fxmanifest (QA_SCAN_ALL=1 also takes any tests/*.feature). Pure filesystem; no DB.
+// Finds opted-in feature files under RES_DIR (QA-CONTRACTS §6): a resource opts in with `qa_feature '.workspace/qa/*.feature'`
+// (or the legacy 'tests/*.feature') in its fxmanifest (QA_SCAN_ALL=1 also takes any .workspace/qa/ or tests/ feature). Pure filesystem; no DB.
 import fs from 'node:fs';
 import path from 'node:path';
-import { readQaLua } from './catalog.js';
+import { readQaLua, QA_LUA_PATHS } from './catalog.js';
 import { validateFeatureText } from './validate.js';
 
 const SKIP_DIRS = new Set(['node_modules', '.git']);
@@ -75,9 +75,9 @@ export function discover(resDir, { scanAll = false } = {}) {
     let manifest = '';
     try { manifest = fs.readFileSync(path.join(r.dir, 'fxmanifest.lua'), 'utf8'); } catch { /* unreadable */ }
     const globs = qaFeatureGlobs(manifest);
-    if (scanAll && !globs.includes('tests/*.feature')) globs.push('tests/*.feature');
+    if (scanAll) for (const g of ['.workspace/qa/*.feature', 'tests/*.feature']) if (!globs.includes(g)) globs.push(g);
     const files = [...new Set(globs.flatMap((g) => expandGlob(r.dir, g)))].sort();
-    const hasQaLua = fs.existsSync(path.join(r.dir, 'tests', 'qa.lua'));
+    const hasQaLua = QA_LUA_PATHS.some((p) => fs.existsSync(path.join(r.dir, p)));
     if (!globs.length && !hasQaLua) continue;
     out.push({ name: r.name, dir: r.dir, globs, optedIn: qaFeatureGlobs(manifest).length > 0, files, qaLua: readQaLua(r.dir) });
   }
@@ -89,7 +89,7 @@ export function validateResources(resources, ctx) {
   const results = [];
   const fileErrors = [];
   for (const r of resources) {
-    if (r.qaLua?.error) fileErrors.push({ resource: r.name, file: 'tests/qa.lua', line: null, message: r.qaLua.error });
+    if (r.qaLua?.error) fileErrors.push({ resource: r.name, file: String(r.qaLua.error).split(':')[0], line: null, message: r.qaLua.error });
     for (const file of r.files) {
       let text;
       try { text = fs.readFileSync(path.join(r.dir, file), 'utf8'); } catch (error) { fileErrors.push({ resource: r.name, file, line: null, message: `unreadable: ${error.code ?? error.message}` }); continue; }
