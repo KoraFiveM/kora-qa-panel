@@ -1,4 +1,4 @@
-// A small reader for Lua table literals — enough for `tests/qa.lua` alias files (`return { locations = {...}, ... }`) and
+// A small reader for Lua table literals — enough for `.workspace/qa/qa.lua` alias files (`return { locations = {...}, ... }`) and
 // `Config.caps = {...}` in kora_qa/config.lua. Not a Lua interpreter: function calls other than vector3/vec3/vector4/vec4
 // and any expression beyond literals become { __expr: '<source>' }.
 

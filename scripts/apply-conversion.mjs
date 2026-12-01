@@ -6,9 +6,9 @@
 //
 // Per staged resource that exists in RES_DIR:
 //   - `git status --porcelain` in the resource (if it is inside a repo) is recorded; nothing is ever stashed/committed/reset.
-//   - tests/*.feature and tests/qa.lua are copied into <resource>/tests/. An existing file with the same content is left;
+//   - tests/*.feature and tests/qa.lua are copied into <resource>/.workspace/qa/. An existing file with the same content is left;
 //     an existing file with different content is NOT overwritten (listed as a conflict). kora_qa is never touched.
-//   - fxmanifest.lua gets `qa_feature 'tests/*.feature'` appended (with a comment line) when it has no qa_feature line;
+//   - fxmanifest.lua gets `qa_feature '.workspace/qa/*.feature'` appended (with a comment line) when it has no qa_feature line;
 //     resources whose fxmanifest.lua already had uncommitted changes are listed.
 // New files/dirs get the owner of the resource folder and modes 644/755 (the fixer reads RES_DIR as "other").
 // Writes <staging>/apply-report.md and apply-result.json.
@@ -24,7 +24,8 @@ const dryRun = args.includes('--dry-run');
 const staging = opt('--staging', '/var/lib/kora-qa/conversion');
 const resDir = opt('--res-dir', process.env.RES_DIR ?? '/home/DevTestingKora/kora/server/txData/kora dev/resources');
 const NEVER = new Set(['kora_qa']);
-const MANIFEST_LINES = ['', '-- kora_qa: Gherkin test scenarios (converted legacy tests), see [kora]/kora_qa/README.md', "qa_feature 'tests/*.feature'", ''];
+const QA_DIR = '.workspace/qa';
+const MANIFEST_LINES = ['', '-- kora_qa: Gherkin test scenarios (converted legacy tests), see [kora]/kora_qa/README.md', `qa_feature '${QA_DIR}/*.feature'`, ''];
 
 const git = (dir, gitArgs) => {
   try { return execFileSync('git', ['-C', dir, ...gitArgs], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; }
@@ -50,18 +51,18 @@ for (const res of staged) {
   const st = fs.statSync(live);
   const own = (p) => { try { fs.chownSync(p, st.uid, st.gid); } catch { /* not root */ } };
   const srcTests = path.join(staging, res, 'tests');
-  const dstTests = path.join(live, 'tests');
+  const dstTests = path.join(live, QA_DIR);
   const done = { res, repo: top ?? '(no git)', copied: [], identical: [], conflicts: [] };
   for (const f of fs.readdirSync(srcTests).filter((f) => f.endsWith('.feature') || f === 'qa.lua').sort()) {
     const src = fs.readFileSync(path.join(srcTests, f));
     const dst = path.join(dstTests, f);
     if (fs.existsSync(dst)) {
       if (fs.readFileSync(dst).equals(src)) done.identical.push(f);
-      else { done.conflicts.push(f); result.conflicts.push(`${res}/tests/${f}`); }
+      else { done.conflicts.push(f); result.conflicts.push(`${res}/${QA_DIR}/${f}`); }
       continue;
     }
     if (!dryRun) {
-      if (!fs.existsSync(dstTests)) { fs.mkdirSync(dstTests, { mode: 0o755 }); fs.chmodSync(dstTests, 0o755); own(dstTests); }
+      if (!fs.existsSync(dstTests)) { for (const d of [path.dirname(dstTests), dstTests]) if (!fs.existsSync(d)) { fs.mkdirSync(d, { mode: 0o755 }); fs.chmodSync(d, 0o755); own(d); } }
       fs.writeFileSync(dst, src, { mode: 0o644 });
       fs.chmodSync(dst, 0o644);
       own(dst);
@@ -92,9 +93,9 @@ result.validation = { resources: resources.length, scenarios: results.length, va
 
 const L = ['# Applying the converted legacy tests to the live resources', '', `${new Date(result.at).toISOString()}${dryRun ? ' (DRY RUN — nothing written)' : ''}. RES_DIR: \`${resDir}\`.`, ''];
 L.push(`- applied: ${result.applied.length} resources (${result.applied.reduce((n, a) => n + a.copied.length, 0)} files copied, ${result.applied.reduce((n, a) => n + a.identical.length, 0)} already identical)`);
-L.push(`- fxmanifest.lua got \`qa_feature 'tests/*.feature'\`: ${result.manifestAdded.length} (${result.manifestAdded.join(', ') || '-'})`);
+L.push(`- fxmanifest.lua got \`qa_feature '${QA_DIR}/*.feature'\`: ${result.manifestAdded.length} (${result.manifestAdded.join(', ') || '-'})`);
 L.push(`- fxmanifest.lua already had uncommitted changes (line appended anyway): ${result.dirtyManifest.join(', ') || 'none'}`);
-L.push(`- conflicts (existing tests/ file with different content, not overwritten): ${result.conflicts.join(', ') || 'none'}`);
+L.push(`- conflicts (existing ${QA_DIR}/ file with different content, not overwritten): ${result.conflicts.join(', ') || 'none'}`);
 L.push(`- staging only (no live resource folder): ${result.stagingOnly.join(', ') || 'none'}`);
 L.push(`- skipped: ${result.skipped.map((s) => `${s.res} (${s.why})`).join(', ') || 'none'}`, '');
 L.push('## Resources', '', '| resource | repo | copied | identical | conflicts | uncommitted files in resource (before) |', '|---|---|---|---|---|---|');
@@ -110,4 +111,4 @@ if (!dryRun) {
 }
 console.log(L.slice(0, 9).join('\n'));
 console.log(`validation: ${result.validation.scenarios} scenarios, ${result.validation.valid} valid, ${invalid.length} invalid, ${fileErrors.length} file errors`);
-process.exit(invalid.length || fileErrors.filter((e) => e.file !== 'tests/qa.lua').length ? 1 : 0);
+process.exit(invalid.length || fileErrors.filter((e) => !e.file.endsWith('/qa.lua')).length ? 1 : 0);

@@ -2,7 +2,7 @@
 //   steps: RES_DIR/[kora]/kora_qa/shared/steps.json (canonical built-ins), then registry.steps posted by kora_qa (adds
 //          steps other resources registered; same id replaces). Fallbacks manual.do / manual.confirm are always present.
 //   caps:  DEFAULT_CAPS (empty lists) < Config.caps read from kora_qa/config.lua < registry.caps
-//   aliases: per resource, tests/qa.lua read from disk < registry.aliases[resource]; the kora_qa resource's are shared.
+//   aliases: per resource, qa.lua read from disk (.workspace/qa/ first, then tests/) < registry.aliases[resource]; the kora_qa resource's are shared.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseLuaAssignment, parseLuaReturn } from './lua.js';
@@ -75,12 +75,18 @@ export function normalizeAliases(a) {
   return out;
 }
 
-// { aliases, error } from <resourceDir>/tests/qa.lua (absent file = empty, no error).
+// Alias file locations, first match wins: .workspace/qa/ is current, tests/ is the legacy layout.
+export const QA_LUA_PATHS = ['.workspace/qa/qa.lua', 'tests/qa.lua'];
+
+// { aliases, error } from <resourceDir>/.workspace/qa/qa.lua, else tests/qa.lua (absent file = empty, no error).
 export function readQaLua(resourceDir) {
-  const file = path.join(resourceDir, 'tests', 'qa.lua');
   let src;
-  try { src = fs.readFileSync(file, 'utf8'); } catch { return { aliases: normalizeAliases(null), error: null }; }
-  try { return { aliases: normalizeAliases(parseLuaReturn(src)), error: null }; } catch (error) { return { aliases: normalizeAliases(null), error: `tests/qa.lua: ${error.message}` }; }
+  let rel = null;
+  for (const p of QA_LUA_PATHS) {
+    try { src = fs.readFileSync(path.join(resourceDir, p), 'utf8'); rel = p; break; } catch { /* try next */ }
+  }
+  if (rel === null) return { aliases: normalizeAliases(null), error: null };
+  try { return { aliases: normalizeAliases(parseLuaReturn(src)), error: null }; } catch (error) { return { aliases: normalizeAliases(null), error: `${rel}: ${error.message}` }; }
 }
 
 export function mergeAliases(...layers) {
