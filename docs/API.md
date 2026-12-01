@@ -263,7 +263,7 @@ Every resource under RES_DIR:
              { "resource": "kora_plain", "path": "[kora]/kora_plain", "optedIn": false, "featureFiles": 1, "scenarios": 0, "valid": 0 } ],
   "withoutScenarios": ["kora_plain", "monitor"] }
 ```
-`optedIn` = fxmanifest has `qa_feature`. `featureFiles` counts `tests/*.feature` even when not opted in.
+`optedIn` = fxmanifest has `qa_feature`. `featureFiles` counts `.workspace/qa/*.feature` and legacy `tests/*.feature` even when not opted in. Alias files are read from `.workspace/qa/qa.lua` first, then `tests/qa.lua`.
 
 ### `POST /qa/api/scenarios/rescan` (role ≥ dev)
 `{}` → `{ "ok": true, "scan": ScanSummary }` (also runs automatically on file changes and when kora_qa posts its registry).
