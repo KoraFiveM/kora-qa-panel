@@ -311,7 +311,7 @@ Fixes prepared by claude-bugfix (one per issue, the current attempt). Omit `stat
   "items": [ { "issueId": "1569447507069370368", "state": "waiting", "appliedAt": null, "title": "Selling a fish pays cash", "issueStatus": "fixed_awaiting_restart",
                "kind": "bug", "model": "claude-sonnet-5-5", "risk": "low", "patchId": "21f8baf71d", "createdAt": "2026-11-09T10:00:00+00:00",
                "summary": "Sell price was nil for fish.", "reasoning": "One-line nil check.", "resources": ["kora_fishing"], "patches": ["kora_fishing.patch"],
-               "scenarioFile": "kora_fishing/tests/issue-1569447507069370368.feature" } ] }
+               "scenarioFile": "kora_fishing/.workspace/qa/issue-1569447507069370368.feature" } ] }
 ```
 `error` is a string when the fixer's folder can't be read (permissions; see deploy/README.md) — show it.
 
@@ -322,7 +322,7 @@ Fixes prepared by claude-bugfix (one per issue, the current attempt). Omit `stat
             "summary": "…", "details": "…", "risk": "low", "testSteps": "…", "reasoning": "…",
             "config_options": [ { "name": "Config.x", "default": "1", "resource": "kora_fishing", "description": "…" } ],
             "resources": [ { "name": "kora_fishing", "path": "/…/[kora]/kora_fishing", "head": "deb4179", "patch": "kora_fishing.patch" } ],
-            "scenario": "@issue-… Feature …" , "scenarioFile": "kora_fishing/tests/issue-….feature", "scenarioNote": null },
+            "scenario": "@issue-… Feature …" , "scenarioFile": "kora_fishing/.workspace/qa/issue-….feature", "scenarioNote": null },
   "applied": { "appliedAt": "2026-11-09T10:05:00+00:00", "backupTag": "20261109-100500" } | null,
   "state": "waiting", "patches": ["kora_fishing.patch"],
   "show": "# title\nThread … · kind bug · … \n\nWhy …\n\nSummary: …\n\nDetails: …\n\nTest: …\n----- kora_fishing.patch\ndiff --git …",
